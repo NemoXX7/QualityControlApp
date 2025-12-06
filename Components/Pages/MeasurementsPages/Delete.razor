@@ -1,0 +1,91 @@
+﻿@page "/measurements/delete"
+@using Microsoft.EntityFrameworkCore
+@using QualityControlApp.Models
+@inject IDbContextFactory<QualityControlApp.Data.QualityControlAppContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Delete</PageTitle>
+
+<h1>Delete</h1>
+
+<p>Are you sure you want to delete this?</p>
+<div>
+    <h2>Measurements</h2>
+    <hr />
+    @if (measurements is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else {
+        <dl class="row">
+            <dt class="col-sm-2">Temperature</dt>
+            <dd class="col-sm-10">@measurements.Temperature</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">Humidity</dt>
+            <dd class="col-sm-10">@measurements.Humidity</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">Weight</dt>
+            <dd class="col-sm-10">@measurements.Weight</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">Width</dt>
+            <dd class="col-sm-10">@measurements.Width</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">Length</dt>
+            <dd class="col-sm-10">@measurements.Length</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">Depth</dt>
+            <dd class="col-sm-10">@measurements.Depth</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">ProductionLine</dt>
+            <dd class="col-sm-10">@measurements.ProductionLine</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">PassFail</dt>
+            <dd class="col-sm-10">@measurements.PassFail</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">TimestampUtc</dt>
+            <dd class="col-sm-10">@measurements.TimestampUtc</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">CapturedBy</dt>
+            <dd class="col-sm-10">@measurements.CapturedBy</dd>
+        </dl>
+        <EditForm method="post" Model="measurements" OnValidSubmit="DeleteMeasurements" FormName="delete" Enhance>
+            <button type="submit" class="btn btn-danger" disabled="@(measurements is null)">Delete</button> |
+            <a href="/measurements">Back to List</a>
+        </EditForm>
+    }
+</div>
+
+@code {
+    private Measurements? measurements;
+
+    [SupplyParameterFromQuery]
+    private int MeasurementsId { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        measurements = await context.Measurements.FirstOrDefaultAsync(m => m.MeasurementsId == MeasurementsId);
+
+        if (measurements is null)
+        {
+            NavigationManager.NavigateTo("notfound");
+        }
+    }
+
+    private async Task DeleteMeasurements()
+    {
+        using var context = DbFactory.CreateDbContext();
+        context.Measurements.Remove(measurements!);
+        await context.SaveChangesAsync();
+        NavigationManager.NavigateTo("/measurements");
+    }
+}

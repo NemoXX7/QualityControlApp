@@ -1,0 +1,134 @@
+﻿@page "/measurements/edit"
+@using Microsoft.EntityFrameworkCore
+@using QualityControlApp.Models
+@inject IDbContextFactory<QualityControlApp.Data.QualityControlAppContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Edit</PageTitle>
+
+<h1>Edit</h1>
+
+<h2>Measurements</h2>
+<hr />
+@if (Measurements is null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-4">
+            <EditForm method="post" Model="Measurements" OnValidSubmit="UpdateMeasurements" FormName="edit" Enhance>
+                <DataAnnotationsValidator />
+                <ValidationSummary role="alert"/>
+                <input type="hidden" name="Measurements.MeasurementsId" value="@Measurements.MeasurementsId" />
+                <div class="mb-3">
+                    <label for="temperature" class="form-label">Temperature:</label>
+                    <InputNumber id="temperature" @bind-Value="Measurements.Temperature" class="form-control" aria-required="true"/>
+                    <ValidationMessage For="() => Measurements.Temperature" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="humidity" class="form-label">Humidity:</label>
+                    <InputNumber id="humidity" @bind-Value="Measurements.Humidity" class="form-control" aria-required="true"/>
+                    <ValidationMessage For="() => Measurements.Humidity" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="weight" class="form-label">Weight:</label>
+                    <InputNumber id="weight" @bind-Value="Measurements.Weight" class="form-control" aria-required="true"/>
+                    <ValidationMessage For="() => Measurements.Weight" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="width" class="form-label">Width:</label>
+                    <InputNumber id="width" @bind-Value="Measurements.Width" class="form-control" aria-required="true"/>
+                    <ValidationMessage For="() => Measurements.Width" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="length" class="form-label">Length:</label>
+                    <InputNumber id="length" @bind-Value="Measurements.Length" class="form-control" aria-required="true"/>
+                    <ValidationMessage For="() => Measurements.Length" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="depth" class="form-label">Depth:</label>
+                    <InputNumber id="depth" @bind-Value="Measurements.Depth" class="form-control" aria-required="true"/>
+                    <ValidationMessage For="() => Measurements.Depth" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="productionline" class="form-label">ProductionLine:</label>
+                    <InputSelect id="productionline" @bind-Value="Measurements.ProductionLine" class="form-control" aria-required="true"/>
+                    <ValidationMessage For="() => Measurements.ProductionLine" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="passfail" class="form-label">PassFail:</label>
+                    <InputCheckbox id="passfail" @bind-Value="Measurements.PassFail" class="form-check-input" />
+                    <ValidationMessage For="() => Measurements.PassFail" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="timestamputc" class="form-label">TimestampUtc:</label>
+                    <InputDate id="timestamputc" @bind-Value="Measurements.TimestampUtc" class="form-control" />
+                    <ValidationMessage For="() => Measurements.TimestampUtc" class="text-danger" />
+                </div>
+                @* <div class="mb-3">
+                    <label for="capturedby" class="form-label">CapturedBy:</label>
+                    <InputText id="capturedby" @bind-Value="Measurements.CapturedBy" class="form-control" />
+                    <ValidationMessage For="() => Measurements.CapturedBy" class="text-danger" />
+                </div> *@
+                <button type="submit" class="btn btn-primary">Save</button>
+            </EditForm>
+        </div>
+    </div>
+}
+
+<div>
+    <a href="/measurements">Back to List</a>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    private int MeasurementsId { get; set; }
+
+    [SupplyParameterFromForm]
+    private Measurements? Measurements { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        Measurements ??= await context.Measurements.FirstOrDefaultAsync(m => m.MeasurementsId == MeasurementsId);
+
+        if (Measurements is null)
+        {
+            NavigationManager.NavigateTo("notfound");
+        }
+    }
+
+    // To protect from overposting attacks, enable the specific properties you want to bind to.
+    // For more information, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
+    private async Task UpdateMeasurements()
+    {
+        using var context = DbFactory.CreateDbContext();
+        context.Attach(Measurements!).State = EntityState.Modified;
+
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!MeasurementsExists(Measurements!.MeasurementsId))
+            {
+                NavigationManager.NavigateTo("notfound");
+            }
+            else
+            {
+                throw;
+            }
+        }
+
+        NavigationManager.NavigateTo("/measurements");
+    }
+
+    private bool MeasurementsExists(int measurementsid)
+    {
+        using var context = DbFactory.CreateDbContext();
+        return context.Measurements.Any(e => e.MeasurementsId == measurementsid);
+    }
+}

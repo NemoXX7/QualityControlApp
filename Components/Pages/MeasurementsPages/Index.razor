@@ -1,0 +1,55 @@
+﻿@page "/measurements"
+@rendermode InteractiveServer
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using QualityControlApp.Models
+@using QualityControlApp.Data
+@implements IAsyncDisposable
+@inject IDbContextFactory<QualityControlApp.Data.QualityControlAppContext> DbFactory
+
+<PageTitle>Index</PageTitle>
+
+<h1>Measurements</h1>
+
+<div class="row">
+    <div class="col">
+        <input type="text" placeholder="Search by capturing user" id="txtSearch" @bind="searchText" @bind:event="oninput" class="form-control" />
+        <a href="measurements/create" class="btn btn-primary my-2">Capture New</a>
+    </div>
+</div>
+
+<QuickGrid Class="table" Items="FilteredResults" Pagination="pagination">
+    <PropertyColumn Property="measurements => measurements.Humidity"  />
+    <PropertyColumn Property="measurements => measurements.Temperature" />
+    <PropertyColumn Property="measurements => measurements.Weight"  />
+    <PropertyColumn Property="measurements => measurements.Width" />
+    <PropertyColumn Property="measurements => measurements.Length" />
+    <PropertyColumn Property="measurements => measurements.Depth" />
+    <PropertyColumn Property="measurements => measurements.ProductionLine" Sortable="true" Title="Production Line" />
+    <PropertyColumn Property="measurements => measurements.PassFail" Sortable="true" Title="Pass/ Fail" />
+    <PropertyColumn Property="measurements => measurements.TimestampUtc" Title="Date & Time" />
+    <PropertyColumn Property="measurements => measurements.CapturedBy" Title="Captured by" />
+
+    <TemplateColumn Context="measurements">
+        <a href="@($"measurements/edit?measurementsid={measurements.MeasurementsId}")">Edit</a> |
+        <a href="@($"measurements/details?measurementsid={measurements.MeasurementsId}")">Details</a> |
+        <a href="@($"measurements/delete?measurementsid={measurements.MeasurementsId}")">Delete</a>
+    </TemplateColumn>
+</QuickGrid>
+<Paginator State="pagination" />
+
+@code {
+    private QualityControlAppContext context = default!;
+    private PaginationState pagination = new() { ItemsPerPage = 10 };
+
+    private string searchText = string.Empty;
+
+    private IQueryable<Measurements> FilteredResults => context.Measurements.Where(b => b.CapturedBy!.Contains(searchText));
+
+    protected override void OnInitialized()
+    {
+        context = DbFactory.CreateDbContext();
+    }
+
+    public async ValueTask DisposeAsync() => await context.DisposeAsync();
+}
