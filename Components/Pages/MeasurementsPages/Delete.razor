@@ -58,8 +58,8 @@
             <dd class="col-sm-10">@measurements.CapturedBy</dd>
         </dl>
         <EditForm method="post" Model="measurements" OnValidSubmit="DeleteMeasurements" FormName="delete" Enhance>
-            <button type="submit" class="btn btn-danger" disabled="@(measurements is null)">Delete</button> |
-            <a href="/measurements">Back to List</a>
+            <button type="submit" class="btn btn-danger" disabled="@(measurements is null)">Delete</button>
+            <a class="btn btn-secondary mx-2" href="/measurements">Back to List</a>
         </EditForm>
     }
 </div>

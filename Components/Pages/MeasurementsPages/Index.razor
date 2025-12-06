@@ -4,12 +4,25 @@
 @using Microsoft.AspNetCore.Components.QuickGrid
 @using QualityControlApp.Models
 @using QualityControlApp.Data
+@using System.Linq.Expressions
 @implements IAsyncDisposable
 @inject IDbContextFactory<QualityControlApp.Data.QualityControlAppContext> DbFactory
 
 <PageTitle>Index</PageTitle>
 
-<h1>Measurements</h1>
+<h2>Statistics</h2>
+
+<QuickGrid class="table" TGridItem="MeasurementStats" Items="StatsTable.AsQueryable()">
+    <PropertyColumn Property="s => s.Name" Title="Measurement" />
+    <TemplateColumn Context="s" Title="Highest">@($"{s?.Max:F2}")</TemplateColumn>
+    <TemplateColumn Context="s" Title="Lowest">@($"{s?.Min:F2}")</TemplateColumn>
+    <TemplateColumn Context="s" Title="Mean">@($"{s?.Mean:F2}")</TemplateColumn>
+    <TemplateColumn Context="s" Title="Sum">@($"{s?.Sum:F2}")</TemplateColumn>
+    <TemplateColumn Context="s" Title="Variance">@($"{s?.Variance:F2}")</TemplateColumn>
+    <TemplateColumn Context="s" Title="Standard Deviation">@($"{s?.StandardDeviation:F2}")</TemplateColumn>
+</QuickGrid>
+
+<h2 class="pt-2">Data Capture</h2>
 
 <div class="row">
     <div class="col">
@@ -18,22 +31,21 @@
     </div>
 </div>
 
-<QuickGrid Class="table" Items="FilteredResults" Pagination="pagination">
-    <PropertyColumn Property="measurements => measurements.Humidity"  />
+<QuickGrid Class="table" TGridItem="Measurements" Items="FilteredResults" Pagination="pagination">
+    <PropertyColumn Property="measurements => measurements.Humidity" />
     <PropertyColumn Property="measurements => measurements.Temperature" />
-    <PropertyColumn Property="measurements => measurements.Weight"  />
+    <PropertyColumn Property="measurements => measurements.Weight" />
     <PropertyColumn Property="measurements => measurements.Width" />
     <PropertyColumn Property="measurements => measurements.Length" />
     <PropertyColumn Property="measurements => measurements.Depth" />
     <PropertyColumn Property="measurements => measurements.ProductionLine" Sortable="true" Title="Production Line" />
     <PropertyColumn Property="measurements => measurements.PassFail" Sortable="true" Title="Pass/ Fail" />
-    <PropertyColumn Property="measurements => measurements.TimestampUtc" Title="Date & Time" />
-    <PropertyColumn Property="measurements => measurements.CapturedBy" Title="Captured by" />
+    <PropertyColumn Property="measurements => measurements.TimestampUtc" Sortable="true" Title="Date & Time" />
+    <PropertyColumn Property="measurements => measurements.CapturedBy" Sortable="true" Title="Captured by" />
 
     <TemplateColumn Context="measurements">
-        <a href="@($"measurements/edit?measurementsid={measurements.MeasurementsId}")">Edit</a> |
-        <a href="@($"measurements/details?measurementsid={measurements.MeasurementsId}")">Details</a> |
-        <a href="@($"measurements/delete?measurementsid={measurements.MeasurementsId}")">Delete</a>
+        <a class="btn btn-primary" href="@($"measurements/edit?measurementsid={measurements.MeasurementsId}")">Edit</a>
+        <a class="btn btn-danger" href="@($"measurements/delete?measurementsid={measurements.MeasurementsId}")">Delete</a>
     </TemplateColumn>
 </QuickGrid>
 <Paginator State="pagination" />
@@ -45,11 +57,81 @@
     private string searchText = string.Empty;
 
     private IQueryable<Measurements> FilteredResults => context.Measurements.Where(b => b.CapturedBy!.Contains(searchText));
+    private List<MeasurementStats> StatsTable { get; set; } = new();
 
     protected override void OnInitialized()
     {
         context = DbFactory.CreateDbContext();
     }
 
+    protected override void OnParametersSet()
+    {
+        StatsTable = new()
+        {
+            BuildStats("Temperature", FilteredResults.Select(m => m.Temperature)),
+            BuildStats("Humidity", FilteredResults.Select(m => m.Humidity)),
+            BuildStats("Weight", FilteredResults.Select(m => m.Weight)),
+            BuildStats("Width", FilteredResults.Select(m => m.Width)),
+            BuildStats("Length", FilteredResults.Select(m => m.Length)),
+            BuildStats("Depth", FilteredResults.Select(m => m.Depth)),
+        };
+    }
+
+    private MeasurementStats BuildStats(string name, IEnumerable<decimal> values)
+    {
+        var list = values.ToList();
+        var mean = list.Average();
+
+        return new MeasurementStats
+        {
+            Name = name,
+            Max = list.Max(),
+            Min = list.Min(),
+            Mean = mean,
+            Sum = list.Sum(),
+            Variance = list.Select(v => (v - mean) * (v - mean)).Average(),
+            StandardDeviation = (decimal)Math.Sqrt((double)list.Select(v => (v - mean) * (v - mean)).Average())
+        };
+    }
+
     public async ValueTask DisposeAsync() => await context.DisposeAsync();
+
+    //Statistics calculations
+    private decimal Min(Expression<Func<Measurements, decimal>> selector)
+        => FilteredResults.Any() ? FilteredResults.Min(selector) : 0m;
+
+    private decimal Max(Expression<Func<Measurements, decimal>> selector)
+        => FilteredResults.Any() ? FilteredResults.Max(selector) : 0m;
+
+    private decimal Sum(Expression<Func<Measurements, decimal>> selector)
+        => FilteredResults.Any() ? FilteredResults.Sum(selector) : 0m;
+
+    private decimal Mean(Expression<Func<Measurements, decimal>> selector)
+        => FilteredResults.Any() ? FilteredResults.Average(selector) : 0m;
+
+    private decimal Variance(Expression<Func<Measurements, decimal>> selector)
+    {
+        if (!FilteredResults.Any()) return 0m;
+
+        var mean = FilteredResults.Average(selector);
+
+        static Expression<Func<Measurements, decimal>> MakeSquaredDiffExpression(Expression<Func<Measurements, decimal>> sel, decimal meanValue)
+        {
+            var param = sel.Parameters[0];
+            var body = sel.Body;
+            var meanConst = Expression.Constant(meanValue, typeof(decimal));
+            var diff = Expression.Subtract(body, meanConst);
+            var squared = Expression.Multiply(diff, diff);
+            return Expression.Lambda<Func<Measurements, decimal>>(squared, param);
+        }
+
+        var squaredExpr = MakeSquaredDiffExpression(selector, mean);
+        return FilteredResults.Average(squaredExpr);
+    }
+
+    private decimal StdDev(Expression<Func<Measurements, decimal>> selector)
+    {
+        var variance = Variance(selector);
+        return (decimal)Math.Sqrt((double)variance);
+    }
 }

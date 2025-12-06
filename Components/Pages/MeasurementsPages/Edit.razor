@@ -54,7 +54,12 @@ else
                 </div>
                 <div class="mb-3">
                     <label for="productionline" class="form-label">ProductionLine:</label>
-                    <InputSelect id="productionline" @bind-Value="Measurements.ProductionLine" class="form-control" aria-required="true"/>
+                    <InputSelect id="productionline" @bind-Value="Measurements.ProductionLine" class="form-select" aria-required="true">
+                        @foreach (ProductionLine line in Enum.GetValues(typeof(ProductionLine)))
+                        {
+                            <option value="@line">@line</option>
+                        }
+                    </InputSelect>
                     <ValidationMessage For="() => Measurements.ProductionLine" class="text-danger" />
                 </div>
                 <div class="mb-3">
@@ -73,14 +78,11 @@ else
                     <ValidationMessage For="() => Measurements.CapturedBy" class="text-danger" />
                 </div> *@
                 <button type="submit" class="btn btn-primary">Save</button>
+                <a class="btn btn-secondary mx-2" href="/measurements">Back to List</a>
             </EditForm>
         </div>
     </div>
 }
-
-<div>
-    <a href="/measurements">Back to List</a>
-</div>
 
 @code {
     [SupplyParameterFromQuery]

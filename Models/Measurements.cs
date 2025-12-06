@@ -46,7 +46,6 @@ namespace QualityControlApp.Models
 
         public string? CapturedBy { get; set; } //Should automatically be captured
     }
-
     public enum ProductionLine
     {
         ProductionLine1 = 1,
@@ -54,4 +53,14 @@ namespace QualityControlApp.Models
         ProductionLine3 = 3
     }
 
+    public class MeasurementStats
+    {
+        public string Name { get; set; } = string.Empty;
+        public decimal Max { get; set; }
+        public decimal Min { get; set; }
+        public decimal Mean { get; set; }
+        public decimal Sum { get; set; }
+        public decimal Variance { get; set; }
+        public decimal StandardDeviation { get; set; }
+    }
 }
