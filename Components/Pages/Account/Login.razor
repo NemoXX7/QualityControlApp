@@ -1,0 +1,66 @@
+﻿@page "/login"
+
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authentication.Cookies
+@using QualityControlApp.Data
+@using QualityControlApp.Models.ViewModels
+@using System.Security.Claims
+@inject QualityControlAppContext dbContext
+@inject NavigationManager navigationManager
+
+<div class="row">
+    <div class="col-lg-4 offset-lg-4 py-4 border">
+        <EditForm FormName="LoginForm" Model="@Model" OnValidSubmit="Authenticate">
+            <DataAnnotationsValidator />
+            <div class="mb-3 text-center flex-column">
+                <img src="/avatar.png" style="max-height: 5rem;" />
+                <h2>Login</h2>
+            </div>
+            <div class="mb-3">
+                <InputText @bind-Value="Model.UserName" class="form-control" placeholder="Username" />
+                <ValidationMessage For="() => Model.UserName" />
+            </div>
+            <div class="mb-3">
+                <InputText @bind-Value="Model.Password" class="form-control" type="password" placeholder="Password" />
+                <ValidationMessage For="() => Model.Password" />
+            </div>
+            <div class="mb-3">
+                <span class="text-danger">@errorMessage</span>
+            </div>
+            <div class="mb-3 d-grid gap-2">
+                <button type="submit" class="btn btn-primary">Login</button>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm]
+    public LoginViewModel Model { get; set; } = new LoginViewModel();
+
+    private string? errorMessage;
+
+    private async Task Authenticate()
+    {
+        var userAccount = dbContext.UserAccounts.Where(u => u.UserName == Model.UserName).FirstOrDefault();
+        if (userAccount is null || userAccount.Password != Model.Password)
+        {
+            errorMessage = "Invalid Username or Password";
+            return;
+        }
+
+        var claims = new List<Claim>
+        {
+            new Claim(ClaimTypes.Name, userAccount.UserName),
+            new Claim(ClaimTypes.Role, userAccount.Role)
+        };
+
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        var principal = new ClaimsPrincipal(identity);
+        await HttpContext.SignInAsync(principal);
+        navigationManager.NavigateTo("/");
+    }
+}

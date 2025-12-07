@@ -1,12 +1,14 @@
 ﻿@page "/measurements"
+
 @rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Components.QuickGrid
 @using QualityControlApp.Models
 @using QualityControlApp.Data
 @using System.Linq.Expressions
-@implements IAsyncDisposable
-@inject IDbContextFactory<QualityControlApp.Data.QualityControlAppContext> DbFactory
+@attribute [Authorize(Roles = "Admin, User")]
+@inject QualityControlAppContext context
 
 <PageTitle>Index</PageTitle>
 
@@ -44,14 +46,21 @@
     <PropertyColumn Property="measurements => measurements.CapturedBy" Sortable="true" Title="Captured by" />
 
     <TemplateColumn Context="measurements">
-        <a class="btn btn-primary" href="@($"measurements/edit?measurementsid={measurements.MeasurementsId}")">Edit</a>
-        <a class="btn btn-danger" href="@($"measurements/delete?measurementsid={measurements.MeasurementsId}")">Delete</a>
+        @if (measurements.CapturedBy == loggedInUser) //Only allow edit/ delete if user is capturing user
+        {
+            <a class="btn btn-primary" href="@($"measurements/edit?measurementsid={measurements.MeasurementsId}")">Edit</a>
+            <a class="btn btn-danger" href="@($"measurements/delete?measurementsid={measurements.MeasurementsId}")">Delete</a>
+        }
     </TemplateColumn>
 </QuickGrid>
 <Paginator State="pagination" />
 
 @code {
-    private QualityControlAppContext context = default!;
+    [CascadingParameter]
+    private Task<AuthenticationState> authenticationStateTask { get; set; }
+
+    private string? loggedInUser;
+
     private PaginationState pagination = new() { ItemsPerPage = 10 };
 
     private string searchText = string.Empty;
@@ -59,9 +68,12 @@
     private IQueryable<Measurements> FilteredResults => context.Measurements.Where(b => b.CapturedBy!.Contains(searchText));
     private List<MeasurementStats> StatsTable { get; set; } = new();
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        context = DbFactory.CreateDbContext();
+        var authState = await authenticationStateTask;
+        var user = authState.User;
+
+        loggedInUser = user.Identity?.Name;
     }
 
     protected override void OnParametersSet()
@@ -93,8 +105,6 @@
             StandardDeviation = (decimal)Math.Sqrt((double)list.Select(v => (v - mean) * (v - mean)).Average())
         };
     }
-
-    public async ValueTask DisposeAsync() => await context.DisposeAsync();
 
     //Statistics calculations
     private decimal Min(Expression<Func<Measurements, decimal>> selector)

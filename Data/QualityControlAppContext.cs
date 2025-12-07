@@ -1,10 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using QualityControlApp.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using QualityControlApp.Models.Entities;
 
 namespace QualityControlApp.Data
 {
@@ -19,6 +15,8 @@ namespace QualityControlApp.Data
         }
 
         public DbSet<Measurements> Measurements { get; set; }
+
+        public DbSet<UserAccount> UserAccounts { get; set; }
 
         public override int SaveChanges()
         {

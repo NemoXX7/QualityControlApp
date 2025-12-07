@@ -1,7 +1,11 @@
 ﻿@page "/measurements/delete"
+
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
+@using QualityControlApp.Data
 @using QualityControlApp.Models
-@inject IDbContextFactory<QualityControlApp.Data.QualityControlAppContext> DbFactory
+@attribute [Authorize(Roles = "Admin, User")]
+@inject QualityControlAppContext context
 @inject NavigationManager NavigationManager
 
 <PageTitle>Delete</PageTitle>
@@ -72,7 +76,6 @@
 
     protected override async Task OnInitializedAsync()
     {
-        using var context = DbFactory.CreateDbContext();
         measurements = await context.Measurements.FirstOrDefaultAsync(m => m.MeasurementsId == MeasurementsId);
 
         if (measurements is null)
@@ -83,7 +86,6 @@
 
     private async Task DeleteMeasurements()
     {
-        using var context = DbFactory.CreateDbContext();
         context.Measurements.Remove(measurements!);
         await context.SaveChangesAsync();
         NavigationManager.NavigateTo("/measurements");

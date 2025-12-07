@@ -1,7 +1,11 @@
 ﻿@page "/measurements/edit"
+
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
+@using QualityControlApp.Data
 @using QualityControlApp.Models
-@inject IDbContextFactory<QualityControlApp.Data.QualityControlAppContext> DbFactory
+@attribute [Authorize(Roles = "Admin, User")]
+@inject QualityControlAppContext context
 @inject NavigationManager NavigationManager
 
 <PageTitle>Edit</PageTitle>
@@ -72,11 +76,11 @@ else
                     <InputDate id="timestamputc" @bind-Value="Measurements.TimestampUtc" class="form-control" />
                     <ValidationMessage For="() => Measurements.TimestampUtc" class="text-danger" />
                 </div>
-                @* <div class="mb-3">
-                    <label for="capturedby" class="form-label">CapturedBy:</label>
-                    <InputText id="capturedby" @bind-Value="Measurements.CapturedBy" class="form-control" />
-                    <ValidationMessage For="() => Measurements.CapturedBy" class="text-danger" />
-                </div> *@
+                <div class="mb-3">
+                    @* Can't edit who created the row *@
+                    <label for="createdby" class="form-label">CapturedBy:</label>
+                    <InputText id="createdby" readonly @bind-Value="Measurements.CapturedBy" class="form-control" />
+                </div>
                 <button type="submit" class="btn btn-primary">Save</button>
                 <a class="btn btn-secondary mx-2" href="/measurements">Back to List</a>
             </EditForm>
@@ -93,7 +97,6 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        using var context = DbFactory.CreateDbContext();
         Measurements ??= await context.Measurements.FirstOrDefaultAsync(m => m.MeasurementsId == MeasurementsId);
 
         if (Measurements is null)
@@ -102,11 +105,8 @@ else
         }
     }
 
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more information, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
     private async Task UpdateMeasurements()
     {
-        using var context = DbFactory.CreateDbContext();
         context.Attach(Measurements!).State = EntityState.Modified;
 
         try
@@ -130,7 +130,6 @@ else
 
     private bool MeasurementsExists(int measurementsid)
     {
-        using var context = DbFactory.CreateDbContext();
         return context.Measurements.Any(e => e.MeasurementsId == measurementsid);
     }
 }

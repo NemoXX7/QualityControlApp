@@ -1,7 +1,11 @@
 ﻿@page "/measurements/create"
+
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
+@using QualityControlApp.Data
 @using QualityControlApp.Models
-@inject IDbContextFactory<QualityControlApp.Data.QualityControlAppContext> DbFactory
+@attribute [Authorize(Roles = "Admin, User")]
+@inject QualityControlAppContext context
 @inject NavigationManager NavigationManager
 
 <PageTitle>Create</PageTitle>
@@ -65,11 +69,6 @@
                 <InputDate id="timestamputc" @bind-Value="Measurements.TimestampUtc" class="form-control" /> 
                 <ValidationMessage For="() => Measurements.TimestampUtc" class="text-danger" /> 
             </div>        
-            @* <div class="mb-3">
-                <label for="capturedby" class="form-label">CapturedBy:</label> 
-                <InputText id="capturedby" @bind-Value="Measurements.CapturedBy" class="form-control" /> 
-                <ValidationMessage For="() => Measurements.CapturedBy" class="text-danger" /> 
-            </div>         *@
             <button type="submit" class="btn btn-primary">Create</button>
             <a class="btn btn-secondary mx-2" href="/measurements">Back to List</a>
         </EditForm>
@@ -80,10 +79,8 @@
     [SupplyParameterFromForm]
     private Measurements Measurements { get; set; } = new();
 
-    // To protect from overposting attacks, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
     private async Task AddMeasurements()
     {
-        using var context = DbFactory.CreateDbContext();
         context.Measurements.Add(Measurements);
         await context.SaveChangesAsync();
         NavigationManager.NavigateTo("/measurements");
