@@ -34,22 +34,27 @@ namespace QualityControlApp.Migrations
                 });
 
             var testData = new object[25][];
+            var users = new[]
+            {   
+                "Alice", "Bob", "Chloe", "Daniel", "Emma",
+                "Ethan", "Grace", "Henry", "Olivia", "Liam"
+            };
 
             for (int i = 0; i < 25; i++)
             {
                 testData[i] = new object[]
                 {
-        i + 1,                             // MeasurementsId
-        (decimal)(20 + i % 5),             // Temperature
-        (decimal)(40 + (i % 10)),          // Humidity
-        (decimal)(5 + i),                  // Weight
-        (decimal)(10 + i),                 // Width
-        (decimal)(10 + (i * 2)),           // Length
-        (decimal)(5 + (i * 3)),            // Depth
-        (i % 3) + 1,                        // ProductionLine (1,2,3)
-        i % 2 == 0,                         // PassFail alternating true/false
-        DateTime.UtcNow.AddMinutes(-i),     // TimestampUtc
-        $"tester{i + 1}@example.com"        // CapturedBy
+                    i + 1,                             // MeasurementsId
+                    (decimal)(20 + i % 5),             // Temperature
+                    (decimal)(40 + (i % 10)),          // Humidity
+                    (decimal)(5 + i),                  // Weight
+                    (decimal)(10 + i),                 // Width
+                    (decimal)(10 + (i * 2)),           // Length
+                    (decimal)(5 + (i * 3)),            // Depth
+                    (i % 3) + 1,                       // ProductionLine (1,2,3)
+                    i % 2 == 0,                        // PassFail alternating true/false
+                    DateTime.UtcNow.AddMinutes(-i),    // TimestampUtc
+                    users[i % users.Length]            // CapturedBy
                 };
             }
 
@@ -59,17 +64,17 @@ namespace QualityControlApp.Migrations
                     table: "Measurements",
                     columns: new[]
                     {
-            "MeasurementsId",
-            "Temperature",
-            "Humidity",
-            "Weight",
-            "Width",
-            "Length",
-            "Depth",
-            "ProductionLine",
-            "PassFail",
-            "TimestampUtc",
-            "CapturedBy"
+                        "MeasurementsId",
+                        "Temperature",
+                        "Humidity",
+                        "Weight",
+                        "Width",
+                        "Length",
+                        "Depth",
+                        "ProductionLine",
+                        "PassFail",
+                        "TimestampUtc",
+                        "CapturedBy"
                     },
                     values: testData[i]
                 );
