@@ -4,7 +4,7 @@
 @using Microsoft.EntityFrameworkCore
 @using QualityControlApp.Data
 @using QualityControlApp.Models
-@attribute [Authorize(Roles = "Admin, User")]
+@attribute [Authorize(Roles = "CEO, Director, Manager, User")]
 @inject QualityControlAppContext context
 @inject NavigationManager NavigationManager
 

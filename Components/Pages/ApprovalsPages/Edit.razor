@@ -1,0 +1,147 @@
+﻿@page "/approvals/edit"
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using QualityControlApp.Data
+@using QualityControlApp.Models
+@attribute [Authorize(Roles = "CEO, Director, Manager, User")]
+@inject QualityControlAppContext context
+@inject NavigationManager NavigationManager
+
+<PageTitle>Edit</PageTitle>
+
+<h1>Edit</h1>
+
+<h2>Approvals</h2>
+<hr />
+@if (Approvals is null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    @* The project name and amount should not be amendable from here,
+        The purpose of the edit page is to update the approval statuses only.*@
+    <div class="row">
+        <div class="col-md-4">
+            <EditForm method="post" Model="Approvals" OnValidSubmit="UpdateApprovals" FormName="edit" Enhance>
+                <DataAnnotationsValidator />
+                <ValidationSummary role="alert"/>
+                <input type="hidden" name="Approvals.ApprovalsId" value="@Approvals.ApprovalsId" />
+                <div class="mb-3">
+                    <label for="projectname" class="form-label">ProjectName:</label>
+                    <InputText id="projectname" readonly @bind-Value="Approvals.ProjectName" class="form-control" aria-required="true" />
+                    <ValidationMessage For="() => Approvals.ProjectName" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="amount" class="form-label">Amount:</label>
+                    <InputNumber id="amount" readonly @bind-Value="Approvals.Amount" class="form-control" aria-required="true" />
+                    <ValidationMessage For="() => Approvals.Amount" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="capturedby" class="form-label">CapturedBy:</label>
+                    <InputText id="capturedby" readonly @bind-Value="Approvals.CapturedBy" class="form-control" />
+                    <ValidationMessage For="() => Approvals.CapturedBy" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="managerapproved" class="form-label">ManagerApproved:</label>
+                    <AuthorizeView Roles="Manager" Context="managerapproved">
+                        <Authorized>
+                            <InputCheckbox id="managerapproved" @bind-Value="Approvals.ManagerApproved" class="form-check-input" />
+                            <ValidationMessage For="() => Approvals.ManagerApproved" class="text-danger" />
+                        </Authorized>
+                        <NotAuthorized>
+                            <label class="form-label">@Approvals.ManagerApproved</label>
+                        </NotAuthorized>
+                    </AuthorizeView>
+                </div>
+                <div class="mb-3">
+                    <label for="directorapproved" class="form-label">DirectorApproved:</label>
+                    <AuthorizeView Roles="Director" Context="directorapproved">
+                        <Authorized>
+                            @if (@Approvals.ManagerApproved)
+                            {
+                                <InputCheckbox id="directorapproved" @bind-Value="Approvals.DirectorApproved" class="form-check-input" />
+                                <ValidationMessage For="() => Approvals.DirectorApproved" class="text-danger" />
+                            }
+                            else
+                            {
+                                <label class="form-label">Manager Approval Required</label>
+                            }
+                        </Authorized>
+                        <NotAuthorized>
+                            <label class="form-label">@Approvals.DirectorApproved</label>
+                        </NotAuthorized>
+                    </AuthorizeView>
+                </div>
+                <div class="mb-3">
+                    <label for="ceoapproved" class="form-label">CEOApproved:</label>
+                    <AuthorizeView Roles="CEO" Context="ceoapproved">
+                        <Authorized>
+                            @if (@Approvals.DirectorApproved)
+                            {
+                                <InputCheckbox id="ceoapproved" @bind-Value="Approvals.CEOApproved" class="form-check-input" />
+                                <ValidationMessage For="() => Approvals.CEOApproved" class="text-danger" />
+                            }
+                            else
+                            {
+                                <label class="form-label">Director Approval Required</label>
+                            }
+                        </Authorized>
+                        <NotAuthorized>
+                            <label class="form-label">@Approvals.CEOApproved</label>
+                        </NotAuthorized>
+                    </AuthorizeView>
+                </div>
+                <button type="submit" class="btn btn-primary">Save</button>
+                <a class="btn btn-secondary mx-2" href="/approvals">Back to List</a>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery]
+    private int ApprovalsId { get; set; }
+
+    [SupplyParameterFromForm]
+    private Approvals? Approvals { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Approvals ??= await context.Approvals.FirstOrDefaultAsync(m => m.ApprovalsId == ApprovalsId);
+
+        if (Approvals is null)
+        {
+            NavigationManager.NavigateTo("notfound");
+        }
+    }
+
+    private async Task UpdateApprovals()
+    {
+        context.Attach(Approvals!).State = EntityState.Modified;
+
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!ApprovalsExists(Approvals!.ApprovalsId))
+            {
+                NavigationManager.NavigateTo("notfound");
+            }
+            else
+            {
+                throw;
+            }
+        }
+
+        NavigationManager.NavigateTo("/approvals");
+    }
+
+    private bool ApprovalsExists(int approvalsid)
+    {
+        return context.Approvals.Any(e => e.ApprovalsId == approvalsid);
+    }
+}

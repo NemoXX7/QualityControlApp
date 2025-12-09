@@ -1,0 +1,76 @@
+﻿@page "/approvals"
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using QualityControlApp.Models
+@using QualityControlApp.Data
+@attribute [Authorize(Roles = "CEO, Director, Manager, User")]
+@inject QualityControlAppContext context
+
+<PageTitle>Index</PageTitle>
+
+<h2>Approvals</h2>
+
+<div class="row">
+    <div class="col">
+        <a href="approvals/create" class="btn btn-primary my-2">Capture New</a>
+    </div>
+</div>
+
+<QuickGrid Class="table" Items="context.Approvals">
+    <PropertyColumn Property="approvals => approvals.ProjectName" Title="Project Name" />
+    <PropertyColumn Property="approvals => approvals.Amount" Title="Amount (ZAR)" />
+    <TemplateColumn Title="Manager Approved">
+        <div style="text-align:center;">
+            @((context.ManagerApproved ? "✔" : "❌"))
+        </div>
+    </TemplateColumn>
+    <TemplateColumn Title="Director Approved">
+        <div style="text-align:center;">
+            @((context.DirectorApproved ? "✔" : "❌"))
+        </div>
+    </TemplateColumn>
+    <TemplateColumn Title="CEO Approved">
+        <div style="text-align:center;">
+            @((context.CEOApproved ? "✔" : "❌"))
+        </div>
+    </TemplateColumn>
+    <PropertyColumn Property="approvals => approvals.Status" Title="Approval status" />
+    <PropertyColumn Property="approvals => approvals.CapturedBy" Title="Captured by" />
+
+    <TemplateColumn Context="approvals">
+        <AuthorizeView Roles="CEO, Director, Manager">
+            <Authorized>
+                @*  Users with roles CEO, Director, or Manager can edit or delete any approval *@
+                <a class="btn btn-primary" href="@($"approvals/edit?approvalsid={approvals.ApprovalsId}")">Edit</a>
+                <a class="btn btn-danger" href="@($"approvals/delete?approvalsid={approvals.ApprovalsId}")">Delete</a>
+            </Authorized>
+            <NotAuthorized>
+                @if (approvals.CapturedBy == loggedInUser) 
+                {
+                    // Only the user who captured the approval can edit or delete it
+                    <a class="btn btn-primary" href="@($"approvals/edit?approvalsid={approvals.ApprovalsId}")">Edit</a>
+                    <a class="btn btn-danger" href="@($"approvals/delete?approvalsid={approvals.ApprovalsId}")">Delete</a>
+                }
+            </NotAuthorized>
+        </AuthorizeView>
+    </TemplateColumn>
+</QuickGrid>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> authenticationStateTask { get; set; }
+
+    private string? loggedInUser;
+
+    private PaginationState pagination = new() { ItemsPerPage = 10 };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await authenticationStateTask;
+        var user = authState.User;
+
+        loggedInUser = user.Identity?.Name;
+    }
+}

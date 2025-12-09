@@ -31,9 +31,9 @@ namespace QualityControlApp.Migrations
                 columns: new[] { "id", "user_name", "password", "role" },
                 values: new object[,]
                 {
-                    { 1, "Alice",  "Pa$$w0rd", "Admin" },
-                    { 2, "Bob",    "Pa$$w0rd", "Admin" },
-                    { 3, "Chloe",  "Pa$$w0rd", "User" },
+                    { 1, "Alice",  "Pa$$w0rd", "Director" },
+                    { 2, "Bob",    "Pa$$w0rd", "Manager" },
+                    { 3, "Jeff",  "Pa$$w0rd", "CEO" },
                     { 4, "Daniel", "Pa$$w0rd", "User" },
                     { 5, "Emma",   "Pa$$w0rd", "User" },
                     { 6, "Ethan",  "Pa$$w0rd", "User" },

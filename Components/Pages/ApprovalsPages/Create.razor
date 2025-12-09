@@ -1,0 +1,48 @@
+﻿@page "/approvals/create"
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using QualityControlApp.Data
+@using QualityControlApp.Models
+@attribute [Authorize(Roles = "CEO, Director, Manager, User")]
+@inject QualityControlAppContext context
+@inject NavigationManager NavigationManager
+
+<PageTitle>Create</PageTitle>
+
+<h1>Create</h1>
+
+<h2>Approvals</h2>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <EditForm method="post" Model="Approvals" OnValidSubmit="AddApprovals" FormName="create" Enhance>
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" role="alert"/>
+            <div class="mb-3">
+                <label for="projectname" class="form-label">ProjectName:</label> 
+                <InputText id="projectname" @bind-Value="Approvals.ProjectName" class="form-control" aria-required="true"/> 
+                <ValidationMessage For="() => Approvals.ProjectName" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <label for="amount" class="form-label">Amount:</label> 
+                <InputNumber id="amount" @bind-Value="Approvals.Amount" class="form-control" aria-required="true"/> 
+                <ValidationMessage For="() => Approvals.Amount" class="text-danger" /> 
+            </div>                  
+            <button type="submit" class="btn btn-primary">Create</button>
+            <a class="btn btn-secondary mx-2" href="/approvals">Back to List</a>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private Approvals Approvals { get; set; } = new();
+
+    private async Task AddApprovals()
+    {
+        context.Approvals.Add(Approvals);
+        await context.SaveChangesAsync();
+        NavigationManager.NavigateTo("/approvals");
+    }
+}

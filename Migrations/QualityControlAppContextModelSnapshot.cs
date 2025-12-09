@@ -22,6 +22,41 @@ namespace QualityControlApp.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("QualityControlApp.Models.Approvals", b =>
+                {
+                    b.Property<int>("ApprovalsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ApprovalsId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(12, 2)");
+
+                    b.Property<bool>("CEOApproved")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CapturedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("DirectorApproved")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ManagerApproved")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ProjectName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Status")
+                        .HasColumnType("bit");
+
+                    b.HasKey("ApprovalsId");
+
+                    b.ToTable("Approvals");
+                });
+
             modelBuilder.Entity("QualityControlApp.Models.Entities.UserAccount", b =>
                 {
                     b.Property<int>("Id")
@@ -30,6 +65,11 @@ namespace QualityControlApp.Migrations
                         .HasColumnName("id");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("LastName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("last_name");
 
                     b.Property<string>("Password")
                         .HasMaxLength(100)

@@ -7,7 +7,7 @@
                 <li class="nav-item mx-2 py-2">
                     <NavLink class="nav-link" href="">Home</NavLink>
                 </li>  
-                <AuthorizeView>
+                <AuthorizeView Roles="CEO, Director, Manager, User">
                     <NotAuthorized>
                         <li class="nav-item mx-2 py-2">
                             <NavLink class="nav-link" href="login">Login</NavLink>
@@ -18,7 +18,7 @@
                             <NavLink class="nav-link" href="measurements">Measurements</NavLink>
                         </li>
                         <li class="nav-item mx-2 py-2">
-                            <NavLink class="nav-link" href="weather">Weather</NavLink>
+                            <NavLink class="nav-link" href="approvals">Approvals</NavLink>
                         </li>
                         <li class="nav-item mx-2 py-2">
                             <NavLink class="nav-link" href="logout">Logout</NavLink>

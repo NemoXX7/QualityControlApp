@@ -15,6 +15,10 @@ public class UserAccount
     [MaxLength(100)]
     public string? UserName { get; set; }
 
+    [Column("last_name")]
+    [MaxLength(100)]
+    public string? LastName { get; set; }
+
     [Column("password")]
     [MaxLength(100)]
     public string? Password { get; set; }

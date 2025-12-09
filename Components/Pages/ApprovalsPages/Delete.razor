@@ -1,0 +1,81 @@
+﻿@page "/approvals/delete"
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using QualityControlApp.Data
+@using QualityControlApp.Models
+@attribute [Authorize(Roles = "CEO, Director, Manager, User")]
+@inject QualityControlAppContext context
+@inject NavigationManager NavigationManager
+
+<PageTitle>Delete</PageTitle>
+
+<h1>Delete</h1>
+
+<p>Are you sure you want to delete this?</p>
+<div>
+    <h2>Approvals</h2>
+    <hr />
+    @if (approvals is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else {
+        <dl class="row">
+            <dt class="col-sm-2">ProjectName</dt>
+            <dd class="col-sm-10">@approvals.ProjectName</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">Amount</dt>
+            <dd class="col-sm-10">@approvals.Amount</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">ManagerApproved</dt>
+            <dd class="col-sm-10">@approvals.ManagerApproved</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">DirectorApproved</dt>
+            <dd class="col-sm-10">@approvals.DirectorApproved</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">CEOApproved</dt>
+            <dd class="col-sm-10">@approvals.CEOApproved</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">Status</dt>
+            <dd class="col-sm-10">@approvals.Status</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">CapturedBy</dt>
+            <dd class="col-sm-10">@approvals.CapturedBy</dd>
+        </dl>
+        <EditForm method="post" Model="approvals" OnValidSubmit="DeleteApprovals" FormName="delete" Enhance>
+            <button type="submit" class="btn btn-danger" disabled="@(approvals is null)">Delete</button>
+            <a class="btn btn-secondary mx-2" href="/approvals">Back to List</a>
+        </EditForm>
+    }
+</div>
+
+@code {
+    private Approvals? approvals;
+
+    [SupplyParameterFromQuery]
+    private int ApprovalsId { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        approvals = await context.Approvals.FirstOrDefaultAsync(m => m.ApprovalsId == ApprovalsId);
+
+        if (approvals is null)
+        {
+            NavigationManager.NavigateTo("notfound");
+        }
+    }
+
+    private async Task DeleteApprovals()
+    {
+        context.Approvals.Remove(approvals!);
+        await context.SaveChangesAsync();
+        NavigationManager.NavigateTo("/approvals");
+    }
+}

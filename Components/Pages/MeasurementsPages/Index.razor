@@ -7,7 +7,7 @@
 @using QualityControlApp.Models
 @using QualityControlApp.Data
 @using System.Linq.Expressions
-@attribute [Authorize(Roles = "Admin, User")]
+@attribute [Authorize(Roles = "CEO, Director, Manager, User")]
 @inject QualityControlAppContext context
 
 <PageTitle>Index</PageTitle>
