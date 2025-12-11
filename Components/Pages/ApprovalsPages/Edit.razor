@@ -59,18 +59,34 @@ else
                     <label for="directorapproved" class="form-label">DirectorApproved:</label>
                     <AuthorizeView Roles="Director" Context="directorapproved">
                         <Authorized>
-                            @if (@Approvals.ManagerApproved)
-                            {
-                                <InputCheckbox id="directorapproved" @bind-Value="Approvals.DirectorApproved" class="form-check-input" />
-                                <ValidationMessage For="() => Approvals.DirectorApproved" class="text-danger" />
+                            
+                            @if (Approvals.IsDirectorApprovalRequired)
+                            {   
+                                @if (@Approvals.ManagerApproved)
+                                {
+                                    <InputCheckbox id="directorapproved" @bind-Value="Approvals.DirectorApproved" class="form-check-input" />
+                                    <ValidationMessage For="() => Approvals.DirectorApproved" class="text-danger" />
+                                }
+                                else
+                                {
+                                    <label class="form-label">Manager Approval Required</label>
+                                }
                             }
                             else
                             {
-                                <label class="form-label">Manager Approval Required</label>
+                                <label class="form-label">Not Required</label>
                             }
+
                         </Authorized>
                         <NotAuthorized>
-                            <label class="form-label">@Approvals.DirectorApproved</label>
+                            @if (Approvals.IsDirectorApprovalRequired)
+                            {
+                                <label class="form-label">@Approvals.DirectorApproved</label>
+                            }
+                            else
+                            {
+                                <label class="form-label">Not Required</label>
+                            }
                         </NotAuthorized>
                     </AuthorizeView>
                 </div>
@@ -78,18 +94,34 @@ else
                     <label for="ceoapproved" class="form-label">CEOApproved:</label>
                     <AuthorizeView Roles="CEO" Context="ceoapproved">
                         <Authorized>
-                            @if (@Approvals.DirectorApproved)
+                            
+                            @if (Approvals.IsCEOApprovalRequired)
                             {
+                                @if (@Approvals.DirectorApproved)
+                                {
                                 <InputCheckbox id="ceoapproved" @bind-Value="Approvals.CEOApproved" class="form-check-input" />
-                                <ValidationMessage For="() => Approvals.CEOApproved" class="text-danger" />
+                                    <ValidationMessage For="() => Approvals.CEOApproved" class="text-danger" />
+                                }
+                                else
+                                {
+                                    <label class="form-label">Director Approval Required</label>
+                                }
                             }
                             else
                             {
-                                <label class="form-label">Director Approval Required</label>
+                                <label class="form-label">Not Required</label>
                             }
+                            
                         </Authorized>
                         <NotAuthorized>
-                            <label class="form-label">@Approvals.CEOApproved</label>
+                            @if (Approvals.IsCEOApprovalRequired)
+                            {
+                                <label class="form-label">@Approvals.CEOApproved</label>
+                            }
+                            else
+                            {
+                                <label class="form-label">Not Required</label>
+                            }
                         </NotAuthorized>
                     </AuthorizeView>
                 </div>
@@ -119,7 +151,9 @@ else
 
     private async Task UpdateApprovals()
     {
-        context.Attach(Approvals!).State = EntityState.Modified;
+        Approvals!.UpdateStatus();
+
+        context.Attach(Approvals).State = EntityState.Modified;
 
         try
         {

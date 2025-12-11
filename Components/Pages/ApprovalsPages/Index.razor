@@ -23,20 +23,34 @@
     <PropertyColumn Property="approvals => approvals.Amount" Title="Amount (ZAR)" />
     <TemplateColumn Title="Manager Approved">
         <div style="text-align:center;">
-            @((context.ManagerApproved ? "✔" : "❌"))
+            @((context.ManagerApproved ? "✅" : "❌"))
         </div>
     </TemplateColumn>
-    <TemplateColumn Title="Director Approved">
+    <TemplateColumn Title="Director Approved" Context="approval">
         <div style="text-align:center;">
-            @((context.DirectorApproved ? "✔" : "❌"))
+            @if (approval.IsDirectorApprovalRequired)
+            {
+                @(approval.DirectorApproved ? "✅" : "❌")
+            }
+            else
+            {
+                <span>N/A</span>
+            }
         </div>
     </TemplateColumn>
-    <TemplateColumn Title="CEO Approved">
+    <TemplateColumn Title="CEO Approved" Context="approval">
         <div style="text-align:center;">
-            @((context.CEOApproved ? "✔" : "❌"))
+            @if (approval.IsCEOApprovalRequired)
+            {
+                @(approval.CEOApproved ? "✅" : "❌")
+            }
+            else
+            {
+                <span>N/A</span>
+            }
         </div>
     </TemplateColumn>
-    <PropertyColumn Property="approvals => approvals.Status" Title="Approval status" />
+    <PropertyColumn Property="approvals =>  approvals.NewStatus" Title="Approval status" />
     <PropertyColumn Property="approvals => approvals.CapturedBy" Title="Captured by" />
 
     <TemplateColumn Context="approvals">
@@ -49,8 +63,7 @@
             <NotAuthorized>
                 @if (approvals.CapturedBy == loggedInUser) 
                 {
-                    // Only the user who captured the approval can edit or delete it
-                    <a class="btn btn-primary" href="@($"approvals/edit?approvalsid={approvals.ApprovalsId}")">Edit</a>
+                    // Capturing user can delete their own request but not edit it
                     <a class="btn btn-danger" href="@($"approvals/delete?approvalsid={approvals.ApprovalsId}")">Delete</a>
                 }
             </NotAuthorized>
