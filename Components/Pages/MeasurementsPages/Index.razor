@@ -2,11 +2,13 @@
 
 @rendermode InteractiveServer
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.Data.SqlClient
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Components.QuickGrid
 @using QualityControlApp.Models
 @using QualityControlApp.Data
 @using System.Linq.Expressions
+@using System.Data
 @attribute [Authorize(Roles = "CEO, Director, Manager, User")]
 @inject QualityControlAppContext context
 
@@ -15,13 +17,13 @@
 <h2>Statistics</h2>
 
 <QuickGrid class="table" TGridItem="MeasurementStats" Items="StatsTable.AsQueryable()">
-    <PropertyColumn Property="s => s.Name" Title="Measurement" />
-    <TemplateColumn Context="s" Title="Highest">@($"{s?.Max:F2}")</TemplateColumn>
-    <TemplateColumn Context="s" Title="Lowest">@($"{s?.Min:F2}")</TemplateColumn>
-    <TemplateColumn Context="s" Title="Mean">@($"{s?.Mean:F2}")</TemplateColumn>
-    <TemplateColumn Context="s" Title="Sum">@($"{s?.Sum:F2}")</TemplateColumn>
-    <TemplateColumn Context="s" Title="Variance">@($"{s?.Variance:F2}")</TemplateColumn>
-    <TemplateColumn Context="s" Title="Standard Deviation">@($"{s?.StandardDeviation:F2}")</TemplateColumn>
+    <PropertyColumn Property="s => s.Name" Title="" />
+    <TemplateColumn Context="s" Title="Temperature">@($"{s?.Max:F2}")</TemplateColumn>
+    <TemplateColumn Context="s" Title="Humidity">@($"{s?.Min:F2}")</TemplateColumn>
+    <TemplateColumn Context="s" Title="Weight">@($"{s?.Mean:F2}")</TemplateColumn>
+    <TemplateColumn Context="s" Title="Depth">@($"{s?.Sum:F2}")</TemplateColumn>
+    <TemplateColumn Context="s" Title="Width">@($"{s?.Variance:F2}")</TemplateColumn>
+    <TemplateColumn Context="s" Title="Length">@($"{s?.StandardDeviation:F2}")</TemplateColumn>
 </QuickGrid>
 
 <h2 class="pt-2">Data Capture</h2>
@@ -60,12 +62,13 @@
     private Task<AuthenticationState> authenticationStateTask { get; set; }
 
     private string? loggedInUser;
-
+    private string searchText = string.Empty;
     private PaginationState pagination = new() { ItemsPerPage = 10 };
 
-    private string searchText = string.Empty;
-
     private IQueryable<Measurements> FilteredResults => context.Measurements.Where(b => b.CapturedBy!.Contains(searchText));
+
+    private string connString = "Server=(localdb)\\mssqllocaldb;Database=QualityControlDb;Trusted_Connection=True;MultipleActiveResultSets=true";
+
     private List<MeasurementStats> StatsTable { get; set; } = new();
 
     protected override async Task OnInitializedAsync()
@@ -78,70 +81,78 @@
 
     protected override void OnParametersSet()
     {
-        StatsTable = new()
+        using (SqlConnection connection = new SqlConnection(connString))
+        using (var cmd = new SqlCommand("CalculateStatistics", connection) { CommandType = CommandType.StoredProcedure })
         {
-            BuildStats("Temperature", FilteredResults.Select(m => m.Temperature)),
-            BuildStats("Humidity", FilteredResults.Select(m => m.Humidity)),
-            BuildStats("Weight", FilteredResults.Select(m => m.Weight)),
-            BuildStats("Width", FilteredResults.Select(m => m.Width)),
-            BuildStats("Length", FilteredResults.Select(m => m.Length)),
-            BuildStats("Depth", FilteredResults.Select(m => m.Depth)),
-        };
-    }
+            try
+            {
+                connection.Open();
+                using (var reader = cmd.ExecuteReader())
+                {
+                    var list = new List<MeasurementStats>();
 
-    private MeasurementStats BuildStats(string name, IEnumerable<decimal> values)
-    {
-        var list = values.ToList();
-        var mean = list.Average();
+                    while (reader.Read())
+                    {
+                        var stat = new MeasurementStats
+                        {
+                            Name = reader["Statistic"] as string,
+                            Max = Convert.ToDecimal(reader["Temperature"]),
+                            Min = Convert.ToDecimal(reader["Humidity"]),
+                            Mean = Convert.ToDecimal(reader["Weight"]),
+                            Sum = Convert.ToDecimal(reader["Depth"]),
+                            Variance = Convert.ToDecimal(reader["Width"]),
+                            StandardDeviation = Convert.ToDecimal(reader["Length"])
+                        };
 
-        return new MeasurementStats
-        {
-            Name = name,
-            Max = list.Max(),
-            Min = list.Min(),
-            Mean = mean,
-            Sum = list.Sum(),
-            Variance = list.Select(v => (v - mean) * (v - mean)).Average(),
-            StandardDeviation = (decimal)Math.Sqrt((double)list.Select(v => (v - mean) * (v - mean)).Average())
-        };
+                        list.Add(stat);
+                    }
+
+                    StatsTable = list;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 
     //Statistics calculations
-    private decimal Min(Expression<Func<Measurements, decimal>> selector)
-        => FilteredResults.Any() ? FilteredResults.Min(selector) : 0m;
+    // private decimal Min(Expression<Func<Measurements, decimal>> selector)
+    //     => FilteredResults.Any() ? FilteredResults.Min(selector) : 0m;
 
-    private decimal Max(Expression<Func<Measurements, decimal>> selector)
-        => FilteredResults.Any() ? FilteredResults.Max(selector) : 0m;
+    // private decimal Max(Expression<Func<Measurements, decimal>> selector)
+    //     => FilteredResults.Any() ? FilteredResults.Max(selector) : 0m;
 
-    private decimal Sum(Expression<Func<Measurements, decimal>> selector)
-        => FilteredResults.Any() ? FilteredResults.Sum(selector) : 0m;
+    // private decimal Sum(Expression<Func<Measurements, decimal>> selector)
+    //     => FilteredResults.Any() ? FilteredResults.Sum(selector) : 0m;
 
-    private decimal Mean(Expression<Func<Measurements, decimal>> selector)
-        => FilteredResults.Any() ? FilteredResults.Average(selector) : 0m;
+    // private decimal Mean(Expression<Func<Measurements, decimal>> selector)
+    //     => FilteredResults.Any() ? FilteredResults.Average(selector) : 0m;
 
-    private decimal Variance(Expression<Func<Measurements, decimal>> selector)
-    {
-        if (!FilteredResults.Any()) return 0m;
+    // private decimal Variance(Expression<Func<Measurements, decimal>> selector)
+    // {
+    //     if (!FilteredResults.Any()) return 0m;
 
-        var mean = FilteredResults.Average(selector);
+    //     var mean = FilteredResults.Average(selector);
 
-        static Expression<Func<Measurements, decimal>> MakeSquaredDiffExpression(Expression<Func<Measurements, decimal>> sel, decimal meanValue)
-        {
-            var param = sel.Parameters[0];
-            var body = sel.Body;
-            var meanConst = Expression.Constant(meanValue, typeof(decimal));
-            var diff = Expression.Subtract(body, meanConst);
-            var squared = Expression.Multiply(diff, diff);
-            return Expression.Lambda<Func<Measurements, decimal>>(squared, param);
-        }
+    //     static Expression<Func<Measurements, decimal>> MakeSquaredDiffExpression(Expression<Func<Measurements, decimal>> sel, decimal meanValue)
+    //     {
+    //         var param = sel.Parameters[0];
+    //         var body = sel.Body;
+    //         var meanConst = Expression.Constant(meanValue, typeof(decimal));
+    //         var diff = Expression.Subtract(body, meanConst);
+    //         var squared = Expression.Multiply(diff, diff);
+    //         return Expression.Lambda<Func<Measurements, decimal>>(squared, param);
+    //     }
 
-        var squaredExpr = MakeSquaredDiffExpression(selector, mean);
-        return FilteredResults.Average(squaredExpr);
-    }
+    //     var squaredExpr = MakeSquaredDiffExpression(selector, mean);
+    //     return FilteredResults.Average(squaredExpr);
+    // }
 
-    private decimal StdDev(Expression<Func<Measurements, decimal>> selector)
-    {
-        var variance = Variance(selector);
-        return (decimal)Math.Sqrt((double)variance);
-    }
+    // private decimal StdDev(Expression<Func<Measurements, decimal>> selector)
+    // {
+    //     var variance = Variance(selector);
+    //     return (decimal)Math.Sqrt((double)variance);
+    // }
 }
