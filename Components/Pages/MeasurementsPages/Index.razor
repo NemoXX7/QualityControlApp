@@ -82,7 +82,7 @@
     protected override void OnParametersSet()
     {
         using (SqlConnection connection = new SqlConnection(connString))
-        using (var cmd = new SqlCommand("CalculateStatistics", connection) { CommandType = CommandType.StoredProcedure })
+        using (var cmd = new SqlCommand("[dbo].[spMeasurements_CalculateStatistics]", connection) { CommandType = CommandType.StoredProcedure })
         {
             try
             {
